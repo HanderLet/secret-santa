@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Мастерская Санты · админка</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <div class="garland" aria-hidden="true"></div>
+  <main class="wrap admin">
+    <header class="top">
+      <h1 class="title"><span>Мастерская</span> <span class="accent">Санты</span></h1>
+      <p class="subtitle">Управление Тайным Сантой · фракция «Университет»</p>
+    </header>
+
+    <form id="login" class="paper card narrow" hidden>
+      <h2>Вход организатора</h2>
+      <label>Пароль
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <p class="error" data-error hidden></p>
+      <button class="btn btn-red" type="submit">Войти</button>
+    </form>
+
+    <div id="dash" hidden>
+      <section class="paper card">
+        <div class="row-between">
+          <h2>Сводка</h2>
+          <button class="link-btn" type="button" id="logout">Выйти</button>
+        </div>
+        <div class="summary">
+          <div><span>Фаза</span><b id="s-phase">—</b></div>
+          <div><span>Записок</span><b id="s-total">—</b></div>
+          <div><span>Ещё в мешке</span><b id="s-remaining">—</b></div>
+        </div>
+        <p class="error" id="few" hidden>Участников меньше двух — вытягивание не откроется.</p>
+      </section>
+
+      <section class="paper card">
+        <h2>Дедлайн сбора</h2>
+        <p class="lead" id="deadline-now">—</p>
+        <div class="deadline-row" id="deadline-controls">
+          <label>Новая дата и время <small>(по времени этого компьютера)</small>
+            <input type="datetime-local" id="deadline-input">
+          </label>
+          <button class="btn btn-small" type="button" id="deadline-save">Сохранить</button>
+          <button class="ghost-btn dark" type="button" id="deadline-clear">Убрать дедлайн</button>
+          <button class="btn btn-red btn-mid" type="button" id="close-now">Закрыть сбор сейчас</button>
+        </div>
+        <div class="confirm" id="confirm" hidden>
+          <p id="confirm-text"></p>
+          <button class="btn btn-red btn-mid" type="button" id="confirm-yes">Да</button>
+          <button class="ghost-btn dark" type="button" id="confirm-no">Отмена</button>
+        </div>
+        <p class="hint" id="deadline-locked" hidden>Вытягивание уже началось — дедлайн больше не меняется.</p>
+        <p class="error" data-error id="deadline-error" hidden></p>
+      </section>
+
+      <section class="paper card">
+        <div class="row-between">
+          <h2>Записки</h2>
+          <button class="ghost-btn dark" type="button" id="reload">Обновить</button>
+        </div>
+        <p class="hint" id="new-code" hidden></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>РП-имя</th><th>Пожелание</th><th>Что не дарить</th><th>Когда</th><th>Вытянул</th><th></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="lead" id="empty" hidden>Пока ни одной записки.</p>
+      </section>
+
+      <section class="paper card">
+        <div class="row-between">
+          <h2>Пары «Санта → подопечный»</h2>
+          <button class="ghost-btn dark" type="button" id="pairs-toggle">Показать пары</button>
+        </div>
+        <ul id="pairs" class="pairs" hidden></ul>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

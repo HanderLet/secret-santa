@@ -12,7 +12,12 @@
   </main>
   <script type="module">
     import { createScene } from '/js/scene/scene.js';
-    createScene(document.getElementById('scene'));
+    import { introSequence, submitSequence, drawSequence } from '/js/scene/sequences.js';
+    createScene(document.getElementById('scene'), {
+      intro: (d) => introSequence(d),
+      submit: (d) => submitSequence(d, {}),
+      draw: (d) => drawSequence(d, {}),
+    });
   </script>
 </body>
 </html>

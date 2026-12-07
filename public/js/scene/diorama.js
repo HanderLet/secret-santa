@@ -89,6 +89,7 @@ export function createDiorama(stage, particles) {
   const outsideSnow = createSnow(160);
   const windowSnow = createSnow(14, { x: 22, y: 32, w: 28, h: 28 });
   const smoke = [];
+  const lastNote = { x: 0, y: 0 };
 
   const path = {
     desk: { x: 47, y: 124 },
@@ -427,6 +428,7 @@ export function createDiorama(stage, particles) {
   function drawNote(ctx) {
     const n = state.note;
     if (!n.visible) return;
+    if (n.scale < 3) glow(ctx, n.x, n.y, 12 * n.scale, 'rgba(255,240,170,1)', 0.55);
     drawScaled(ctx, n.folded ? 'paperFolded' : 'paper', n.x, n.y, n.scale, n.rot);
   }
 
@@ -444,6 +446,16 @@ export function createDiorama(stage, particles) {
       s.y += s.vy * dt;
       if (s.life <= 0) smoke.splice(i, 1);
     }
+    // искры за летящей запиской
+    const n = state.note;
+    if (state.mode === 'inside' && n.visible && n.scale < 3) {
+      const moved = Math.hypot(n.x - lastNote.x, n.y - lastNote.y);
+      if (moved > 0.3 && Math.random() < dt * 40) {
+        particles.spawn({ x: n.x + (Math.random() - 0.5) * 4, y: n.y + (Math.random() - 0.5) * 4, vx: (Math.random() - 0.5) * 6, vy: -4 + Math.random() * 3, life: 0.5 + Math.random() * 0.4, color: Math.random() < 0.5 ? '#ffe27a' : '#ffffff', gravity: 10 });
+      }
+    }
+    lastNote.x = n.x;
+    lastNote.y = n.y;
     particles.update(dt);
   }
 
@@ -452,6 +464,10 @@ export function createDiorama(stage, particles) {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
     const cam = state.camera;
+    // камера не выходит за край мира
+    const hw = W / 2 / cam.zoom, hh = H / 2 / cam.zoom;
+    const cx = Math.min(W - hw, Math.max(hw, cam.x));
+    const cy = Math.min(H - hh, Math.max(hh, cam.y));
     let sx = 0, sy = 0;
     if (state.shake > 0) {
       sx = Math.round((Math.random() - 0.5) * 4 * state.shake);
@@ -459,13 +475,15 @@ export function createDiorama(stage, particles) {
     }
     ctx.translate(W / 2 + sx, H / 2 + sy);
     ctx.scale(cam.zoom, cam.zoom);
-    ctx.translate(-cam.x, -cam.y);
+    ctx.translate(-cx, -cy);
     if (state.mode === 'outside') {
       drawOutside(ctx, t);
     } else {
       drawInside(ctx, t);
-      drawNote(ctx);
+      const front = state.note.scale > 1.5;
+      if (!front) drawNote(ctx);
       drawSack(ctx);
+      if (front) drawNote(ctx);
     }
     particles.draw(ctx);
     ctx.restore();
@@ -475,5 +493,5 @@ export function createDiorama(stage, particles) {
     }
   }
 
-  return { state, path, lamps: LAYOUT.lamps, layout: LAYOUT, update, draw };
+  return { state, path, lamps: LAYOUT.lamps, layout: LAYOUT, particles, update, draw };
 }

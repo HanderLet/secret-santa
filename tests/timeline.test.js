@@ -49,3 +49,17 @@ test('duration is max end; done() reports completion; ease applied', () => {
   assert.equal(tl.done(4.9), false);
   assert.equal(tl.done(5), true);
 });
+
+test('events apply in time order when jumping past several', () => {
+  const log = [];
+  const tl = new Timeline().add(2, 1, (p) => log.push(`track${p}`)).call(1, () => log.push('call'));
+  tl.update(10);
+  assert.deepEqual(log, ['call', 'track1']);
+});
+
+test('float rounding at track end still yields exactly p=1', () => {
+  const seen = [];
+  const tl = new Timeline().add(7.0, 0.6, (p) => seen.push(p));
+  tl.update(7.6);
+  assert.equal(seen.at(-1), 1);
+});

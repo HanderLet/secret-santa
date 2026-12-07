@@ -26,39 +26,47 @@ export const lerp = (a, b, p) => a + (b - a) * p;
 
 export class Timeline {
   constructor() {
-    this.tracks = [];
-    this.calls = [];
+    this.events = [];
+    this.sorted = true;
   }
 
   add(at, dur, fn, easeFn = ease.linear) {
-    this.tracks.push({ at, dur, fn, easeFn, finished: false });
+    this.events.push({ kind: 'track', at, dur, fn, easeFn, finished: false, order: this.events.length });
+    this.sorted = false;
     return this;
   }
 
   call(at, fn) {
-    this.calls.push({ at, fn, fired: false });
+    this.events.push({ kind: 'call', at, fn, fired: false, order: this.events.length });
+    this.sorted = false;
     return this;
   }
 
   get duration() {
     let d = 0;
-    for (const t of this.tracks) d = Math.max(d, t.at + t.dur);
-    for (const c of this.calls) d = Math.max(d, c.at);
+    for (const e of this.events) d = Math.max(d, e.kind === 'track' ? e.at + e.dur : e.at);
     return d;
   }
 
   update(t) {
-    for (const tr of this.tracks) {
-      if (tr.finished || t < tr.at) continue;
-      const p = tr.dur > 0 ? clamp01((t - tr.at) / tr.dur) : 1;
-      tr.fn(tr.easeFn(p));
-      if (p >= 1) tr.finished = true;
+    if (!this.sorted) {
+      this.events.sort((a, b) => a.at - b.at || a.order - b.order);
+      this.sorted = true;
     }
-    for (const c of this.calls) {
-      if (!c.fired && t >= c.at) {
-        c.fired = true;
-        c.fn();
+    for (const e of this.events) {
+      if (t < e.at) break;
+      if (e.kind === 'call') {
+        if (!e.fired) {
+          e.fired = true;
+          e.fn();
+        }
+        continue;
       }
+      if (e.finished) continue;
+      const end = e.at + e.dur;
+      const p = e.dur > 0 && t < end - 1e-9 ? clamp01((t - e.at) / e.dur) : 1;
+      e.fn(e.easeFn(p));
+      if (p >= 1) e.finished = true;
     }
   }
 

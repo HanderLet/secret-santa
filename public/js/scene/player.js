@@ -11,7 +11,7 @@ export function createPlayer(stage, world) {
     worldT += dt;
     world.update(dt, worldT);
     if (current) {
-      current.t += dt;
+      current.t += dt * current.speed;
       current.tl.update(current.t);
       if (current.tl.done(current.t)) {
         const r = current.resolve;
@@ -37,10 +37,10 @@ export function createPlayer(stage, world) {
     step(dt) {
       tick(dt);
     },
-    play(tl) {
+    play(tl, speed = 1) {
       if (current) current.resolve();
       return new Promise((resolve) => {
-        current = { tl, t: 0, resolve };
+        current = { tl, t: 0, resolve, speed };
         tl.update(0);
       });
     },

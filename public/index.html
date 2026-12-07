@@ -2,22 +2,131 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Тайный Санта · Университет</title>
+  <meta name="description" content="Новогодний Тайный Санта фракции «Университет»: оставь РП-имя и вытяни подопечного.">
+  <meta name="theme-color" content="#0b1430">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
+  <div class="garland" aria-hidden="true"></div>
   <main class="wrap">
-    <div class="scene-frame"><canvas id="scene" width="320" height="180"></canvas></div>
+    <header class="top">
+      <h1 class="title"><span>Тайный</span> <span class="accent">Санта</span></h1>
+      <p class="subtitle">Фракция «Университет» · новогодний ивент</p>
+    </header>
+
+    <div class="stage">
+      <div class="scene-frame">
+        <canvas id="scene" width="320" height="180" aria-label="Санта-машина в новогоднем домике" role="img"></canvas>
+        <button id="skip" class="ghost-btn skip" type="button" hidden>Пропустить ›</button>
+      </div>
+
+      <section id="panel" class="panel" aria-live="polite">
+        <!-- Сбор: кнопка -->
+        <div class="screen" data-screen="collect" hidden>
+          <h2>Мешок Санты ждёт записок</h2>
+          <p class="lead">Оставь РП-имя своего персонажа — после вскрытия мешка каждый вытянет чужую записку и станет Тайным Сантой.</p>
+          <button id="btn-start" class="btn btn-red" type="button">Оставить своё имя</button>
+          <p class="hint">Нужно РП-имя персонажа, например <b>Иван_Петров</b></p>
+        </div>
+
+        <!-- Сбор: листок -->
+        <form class="screen paper" data-screen="write" id="form-write" hidden novalidate>
+          <h2>Записка в мешок</h2>
+          <label>РП-имя персонажа
+            <input name="rpname" autocomplete="off" maxlength="32" required placeholder="Иван_Петров">
+          </label>
+          <label>Пожелание <small>(необязательно)</small>
+            <textarea name="wish" maxlength="300" rows="2" placeholder="Что было бы приятно получить"></textarea>
+          </label>
+          <label>Что не дарить <small>(необязательно)</small>
+            <textarea name="noGift" maxlength="300" rows="2" placeholder="Например: сладкое"></textarea>
+          </label>
+          <label class="trap" aria-hidden="true">Сайт <input name="website" tabindex="-1" autocomplete="off"></label>
+          <p class="error" data-error hidden></p>
+          <button class="btn btn-red" type="submit">Бросить в воронку</button>
+        </form>
+
+        <!-- Спасибо -->
+        <div class="screen paper" data-screen="thanks" hidden>
+          <h2>Спасибо, что оставили своё имя!</h2>
+          <p class="lead">Скоро подберём вашего Тайного Санту.</p>
+          <div class="code-box">
+            <span class="code-label">Твой личный код</span>
+            <span class="code" data-code>XXX-XXX</span>
+            <button class="btn btn-small" type="button" data-copy>Скопировать</button>
+          </div>
+          <p class="warn">Сохрани код (скопируй или сделай скриншот) — без него не вытянуть записку.</p>
+        </div>
+
+        <!-- Уже в мешке -->
+        <div class="screen paper" data-screen="in-bag" hidden>
+          <h2>Ты уже в мешке, <span data-me-name></span>!</h2>
+          <p class="lead">Когда сбор закончится, возвращайся сюда и тяни рычаг.</p>
+          <div class="code-box">
+            <span class="code-label">Твой личный код</span>
+            <span class="code" data-code>XXX-XXX</span>
+            <button class="btn btn-small" type="button" data-copy>Скопировать</button>
+          </div>
+          <button class="link-btn" type="button" data-forget>Это не я — оставить другое имя</button>
+        </div>
+
+        <!-- Вытягивание -->
+        <form class="screen paper" data-screen="draw" id="form-draw" hidden novalidate>
+          <h2>Мешок открыт!</h2>
+          <p class="lead">Введи своё РП-имя и личный код, затем тяни рычаг Санта-машины.</p>
+          <label>РП-имя
+            <input name="rpname" autocomplete="off" maxlength="32" required>
+          </label>
+          <label>Личный код
+            <input name="code" autocomplete="off" maxlength="7" required placeholder="XXX-XXX" class="code-input">
+          </label>
+          <p class="error" data-error hidden></p>
+          <button class="btn btn-red" type="submit">Потянуть рычаг</button>
+        </form>
+
+        <!-- Результат -->
+        <div class="screen reveal" data-screen="reveal" hidden>
+          <p class="reveal-kicker">Ты — Тайный Санта для</p>
+          <p class="reveal-name" data-target-name></p>
+          <div class="reveal-block" data-wish-block>
+            <span>Пожелание</span>
+            <p data-target-wish></p>
+          </div>
+          <div class="reveal-block no" data-nogift-block>
+            <span>Что не дарить</span>
+            <p data-target-nogift></p>
+          </div>
+          <p class="hint" data-again hidden>Твоя записка уже у тебя — это она.</p>
+          <p class="hint">Держи это в секрете до вручения подарка 🤫</p>
+        </div>
+
+        <div class="screen paper" data-screen="finished-guest" hidden>
+          <h2>Все имена разобраны</h2>
+          <p class="lead">Мешок пуст — все записки уже у своих Сант. С наступающим!</p>
+        </div>
+
+        <div class="screen paper" data-screen="too-few" hidden>
+          <h2>Записок слишком мало</h2>
+          <p class="lead">Записок слишком мало — ждём решения организатора.</p>
+        </div>
+
+        <div class="screen paper" data-screen="loading">
+          <p class="lead">Разжигаем камин…</p>
+        </div>
+      </section>
+    </div>
+
+    <footer class="status">
+      <div class="stat"><span class="stat-icon sack" aria-hidden="true"></span><span id="counter">В мешке: …</span></div>
+      <div class="stat" id="countdown-wrap"><span class="stat-icon clock" aria-hidden="true"></span><span id="countdown">…</span></div>
+      <button id="mute" class="ghost-btn" type="button" aria-pressed="false">🔊 Звук</button>
+    </footer>
   </main>
-  <script type="module">
-    import { createScene } from '/js/scene/scene.js';
-    import { introSequence, submitSequence, drawSequence } from '/js/scene/sequences.js';
-    createScene(document.getElementById('scene'), {
-      intro: (d) => introSequence(d),
-      submit: (d) => submitSequence(d, {}),
-      draw: (d) => drawSequence(d, {}),
-    });
-  </script>
+  <script type="module" src="/js/app.js"></script>
 </body>
 </html>

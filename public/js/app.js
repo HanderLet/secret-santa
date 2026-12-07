@@ -155,7 +155,7 @@ $('#btn-start').addEventListener('click', async () => {
   sfx.click();
   busy = true;
   await play(introSequence(diorama));
-  diorama.state.note = { x: 47, y: 124, visible: true, folded: false, scale: 1, rot: 0 };
+  diorama.state.note = { x: 47, y: 124, visible: true, folded: false, open: 1, flip: 0, scale: 1, rot: 0 };
   diorama.state.sack = 0;
   show('write');
   busy = false;

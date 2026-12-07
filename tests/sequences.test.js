@@ -66,3 +66,38 @@ test('skipTo runs timeline to the end', () => {
   assert.equal(counts, 1);
   assert.equal(d.state.sack, 1);
 });
+
+test('note flips in 3D while flying and lands flat', () => {
+  const d = fakeDiorama();
+  d.state.mode = 'inside';
+  const tl = submitSequence(d, {});
+  let minCos = 1;
+  for (let t = 0.85; t < 1.8; t += 0.05) {
+    tl.update(t);
+    minCos = Math.min(minCos, Math.cos(d.state.note.flip));
+  }
+  assert.ok(minCos < 0, `back side never shown, min cos ${minCos}`);
+  tl.update(4.0);
+  assert.ok(Math.abs(Math.cos(d.state.note.flip) - 1) < 1e-9);
+});
+
+test('+1 pops above the sack after counting, then fades', () => {
+  const d = fakeDiorama();
+  d.state.mode = 'inside';
+  const tl = submitSequence(d, {});
+  tl.update(7.2);
+  assert.ok(d.state.plusOne > 0 && d.state.plusOne < 1);
+  tl.update(tl.duration);
+  assert.equal(d.state.plusOne, 0);
+});
+
+test('draw sequence unfolds the note fully before reveal', () => {
+  const d = fakeDiorama();
+  d.state.mode = 'inside';
+  const tl = drawSequence(d, { onReveal() {} });
+  tl.update(3.0);
+  assert.ok(d.state.note.open < 0.5);
+  tl.update(3.8);
+  assert.equal(d.state.note.open, 1);
+  assert.equal(d.state.note.folded, false);
+});

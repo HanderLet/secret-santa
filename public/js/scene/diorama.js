@@ -1,7 +1,7 @@
 // Диорама: ночная деревня снаружи и разрез домика с Санта-машиной внутри.
 // Всё, что двигается, задаётся объектом state; draw(t) только рисует.
 import { W, H } from './stage.js';
-import { getSprite } from './sprites.js';
+import { getSprite, getSilhouette } from './sprites.js';
 import { createSnow } from './particles.js';
 
 const WIRE_X0 = 212;
@@ -76,7 +76,8 @@ export function createDiorama(stage, particles) {
     piston: 0,
     conveyorT: 0,
     conveyorRun: false,
-    note: { x: 47, y: 124, visible: true, folded: false, scale: 1, rot: 0 },
+    note: { x: 47, y: 124, visible: true, folded: false, open: 1, flip: 0, scale: 1, rot: 0 },
+    plusOne: 0,
     sack: 0,
     sackSquash: 0,
     lever: 0,
@@ -90,6 +91,7 @@ export function createDiorama(stage, particles) {
   const windowSnow = createSnow(14, { x: 22, y: 32, w: 28, h: 28 });
   const smoke = [];
   const lastNote = { x: 0, y: 0 };
+  let zzz = 1;
 
   const path = {
     desk: { x: 47, y: 124 },
@@ -297,6 +299,8 @@ export function createDiorama(stage, particles) {
       ctx.fillRect(x, y + Math.floor(h / 2) - 1, w, 2);
     }
 
+    drawCat(ctx, t);
+
     // камин
     drawSprite(ctx, 'fireplace', LAYOUT.fireplace.x, LAYOUT.fireplace.y);
     // носки на полке
@@ -372,6 +376,10 @@ export function createDiorama(stage, particles) {
     // конвейер
     const cf = state.conveyorRun ? Math.floor(state.conveyorT * 14) % 3 : 0;
     for (let i = 0; i < LAYOUT.conveyor.tiles; i++) drawSprite(ctx, `conveyor${cf}`, LAYOUT.conveyor.x + i * 16, LAYOUT.conveyor.y);
+    const ga = state.conveyorT * 5;
+    drawGear(ctx, 220, 127, 6, ga);
+    drawGear(ctx, 236, 132, 4, -ga * 1.5);
+    drawGear(ctx, 252, 127, 6, ga);
   }
 
   function drawEmissiveMachine(ctx, t) {
@@ -404,7 +412,8 @@ export function createDiorama(stage, particles) {
       ctx.globalAlpha = v;
       drawSprite(ctx, 'lampOn', l.x, l.y);
       ctx.globalAlpha = 1;
-      glow(ctx, l.x + 8, l.y + 8, 30, 'rgba(255,210,110,1)', 0.55 * v);
+      const pulse = 0.88 + 0.12 * Math.sin(t * 9 + i * 1.7);
+      glow(ctx, l.x + 8, l.y + 8, 30, 'rgba(255,210,110,1)', 0.55 * v * pulse);
     });
     // вспышка раздатчика
     if (state.dispenserFlash > 0) glow(ctx, LAYOUT.dispenser.x + 8, LAYOUT.dispenser.y + 8, 40, 'rgba(255,240,200,1)', state.dispenserFlash);
@@ -425,11 +434,83 @@ export function createDiorama(stage, particles) {
     ctx.drawImage(img, Math.round(x + (img.width - wid) / 2), Math.round(y + img.height - hgt), Math.round(wid), Math.round(hgt));
   }
 
+  // Записка с объёмом: переворот по оси Y (видна оборотная сторона), раскрытие, тень и блик.
   function drawNote(ctx) {
     const n = state.note;
     if (!n.visible) return;
-    if (n.scale < 3) glow(ctx, n.x, n.y, 12 * n.scale, 'rgba(255,240,170,1)', 0.55);
-    drawScaled(ctx, n.folded ? 'paperFolded' : 'paper', n.x, n.y, n.scale, n.rot);
+    const open = n.open ?? (n.folded ? 0 : 1);
+    let name;
+    let sx;
+    if (open <= 0) { name = 'paperFolded'; sx = 1; }
+    else if (open >= 1) { name = 'paper'; sx = 1; }
+    else if (open < 0.5) { name = 'paperFolded'; sx = 1 - open * 2; }
+    else { name = 'paper'; sx = (open - 0.5) * 2; }
+    const c = Math.cos(n.flip || 0);
+    if (c < 0) name += 'Back';
+    sx *= Math.abs(c);
+    sx = Math.max(0.12, sx);
+    const img = getSprite(name);
+    const sc = n.scale;
+    if (sc < 3) glow(ctx, n.x, n.y, 12 * sc, 'rgba(255,240,170,1)', 0.5);
+
+    // тень: смещена вниз-вправо, сильнее, когда записка «выше» (крупнее)
+    const lift = Math.min(6, 1 + sc * 0.6);
+    ctx.save();
+    ctx.translate(n.x + lift * 0.6, n.y + lift);
+    if (n.rot) ctx.rotate(n.rot);
+    ctx.scale(sx * sc, sc);
+    ctx.globalAlpha = 0.35;
+    ctx.drawImage(getSilhouette(name), -img.width / 2, -img.height / 2);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(n.x, n.y);
+    if (n.rot) ctx.rotate(n.rot);
+    ctx.scale(sx * sc, sc);
+    ctx.drawImage(img, -img.width / 2, -img.height / 2);
+    // затемнение на ребре при повороте — даёт ощущение объёма
+    const edge = 1 - Math.abs(c);
+    if (edge > 0.05) {
+      ctx.globalAlpha = edge * 0.45;
+      ctx.drawImage(getSilhouette(name), -img.width / 2, -img.height / 2);
+    }
+    ctx.restore();
+  }
+
+  function drawGear(ctx, cx, cy, r, angle) {
+    const teeth = 8;
+    for (let y = -r - 2; y <= r + 2; y++) {
+      for (let x = -r - 2; x <= r + 2; x++) {
+        const d = Math.hypot(x, y);
+        let a = Math.atan2(y, x) - angle;
+        a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const tooth = (a % (Math.PI * 2 / teeth)) < Math.PI / teeth;
+        let col = null;
+        if (d <= 1.6) col = '#2c2c33';
+        else if (d <= r - 2) col = d > r - 3 ? '#4a4a52' : ((x + y) % 3 === 0 ? '#74747e' : '#5e5e68');
+        else if (d <= r + 1.5 && tooth) col = '#4a4a52';
+        if (col) {
+          ctx.fillStyle = col;
+          ctx.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1);
+        }
+      }
+    }
+  }
+
+  function drawCat(ctx, t) {
+    const breath = Math.floor(t / 1.3) % 2 === 0;
+    drawSprite(ctx, breath ? 'cat' : 'catBreath', 76, 153);
+  }
+
+  function drawPlusOne(ctx) {
+    const v = state.plusOne || 0;
+    if (v <= 0) return;
+    const a = v < 0.2 ? v / 0.2 : 1 - (v - 0.2) / 0.8;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, a);
+    drawSprite(ctx, 'plusOne', 285, Math.round(104 - v * 14));
+    ctx.restore();
+    glow(ctx, 289, 106 - v * 14, 10, 'rgba(255,220,90,1)', 0.5 * a);
   }
 
   function update(dt, t) {
@@ -452,6 +533,14 @@ export function createDiorama(stage, particles) {
       const moved = Math.hypot(n.x - lastNote.x, n.y - lastNote.y);
       if (moved > 0.3 && Math.random() < dt * 40) {
         particles.spawn({ x: n.x + (Math.random() - 0.5) * 4, y: n.y + (Math.random() - 0.5) * 4, vx: (Math.random() - 0.5) * 6, vy: -4 + Math.random() * 3, life: 0.5 + Math.random() * 0.4, color: Math.random() < 0.5 ? '#ffe27a' : '#ffffff', gravity: 10 });
+      }
+    }
+    if (state.mode === 'inside') {
+      zzz -= dt;
+      if (zzz <= 0) {
+        zzz = 2.2;
+        particles.spawn({ x: 80, y: 151, vx: 3, vy: -6, life: 1.6, color: '#cfe8ff', size: 1, gravity: -1 });
+        particles.spawn({ x: 82, y: 149, vx: 4, vy: -7, life: 1.4, color: '#ffffff', size: 1, gravity: -1 });
       }
     }
     lastNote.x = n.x;
@@ -483,6 +572,7 @@ export function createDiorama(stage, particles) {
       const front = state.note.scale > 1.5;
       if (!front) drawNote(ctx);
       drawSack(ctx);
+      drawPlusOne(ctx);
       if (front) drawNote(ctx);
     }
     particles.draw(ctx);

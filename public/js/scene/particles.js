@@ -17,6 +17,10 @@ export function createParticles() {
         const s = 10 + Math.random() * 30;
         spawn({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 15, life: 0.6 + Math.random() * 0.6, color: i % 3 ? '#ffffff' : '#cfe8ff', size: Math.random() < 0.3 ? 2 : 1, gravity: 30 });
       }
+    } else if (kind === 'steam') {
+      for (let i = 0; i < 14; i++) {
+        spawn({ x: x + (Math.random() - 0.5) * 6, y: y + (Math.random() - 0.5) * 4, vx: -4 + Math.random() * 8, vy: -10 - Math.random() * 14, life: 0.6 + Math.random() * 0.5, color: Math.random() < 0.5 ? '#e6eef8' : '#c4cfe0', size: Math.random() < 0.4 ? 2 : 1, gravity: -6 });
+      }
     } else if (kind === 'dust') {
       for (let i = 0; i < 18; i++) {
         spawn({ x: x + (Math.random() - 0.5) * 40, y, vx: (Math.random() - 0.5) * 20, vy: -5 - Math.random() * 15, life: 0.8 + Math.random() * 0.5, color: Math.random() < 0.5 ? '#8a7f74' : '#b3a99c', size: 1, gravity: -4 });

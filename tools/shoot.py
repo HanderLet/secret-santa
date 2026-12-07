@@ -118,6 +118,7 @@ def main():
                 page.wait_for_timeout(300)
             target.screenshot(path=os.path.join(a.out, 'live.png'))
         elif a.script:
+            page.add_style_tag(content='#panel, .skip { display: none !important; }')
             duration = page.evaluate('([n, x]) => window.__shoot.run(n, x)', [a.script, json.loads(a.args)])
             duration = float(duration or 0)
             if a.shots:

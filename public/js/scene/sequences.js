@@ -63,17 +63,19 @@ export function submitSequence(d, hooks = {}) {
     mode: 'inside', wire: 0, wireDir: 1, piston: 0, conveyorRun: false, sack: 0, sackSquash: 0, lever: 0, shake: 0, hum: 0,
   });
   s.lamps = d.lamps.map(() => 0);
-  s.note = { x: P.desk.x, y: P.desk.y, visible: true, folded: false, scale: 1, rot: 0 };
+  s.note = { x: P.desk.x, y: P.desk.y, visible: true, folded: false, open: 1, flip: 0, scale: 1, rot: 0 };
+  s.plusOne = 0;
   const n = s.note;
   const tl = new Timeline();
 
-  // 0–0.8: листок складывается
+  // 0–0.8: листок складывается пополам и поднимается со стола
   tl.add(0, 0.8, (p) => {
     n.rot = Math.sin(p * Math.PI * 3) * 0.15 * (1 - p);
-    n.scale = 1 + Math.sin(p * Math.PI) * 0.25;
-    n.y = P.desk.y - Math.sin(p * Math.PI) * 4;
-    if (p > 0.5) n.folded = true;
-  });
+    n.scale = 1 + Math.sin(p * Math.PI) * 0.35;
+    n.y = P.desk.y - Math.sin(p * Math.PI) * 6;
+    n.open = 1 - p;
+    n.folded = n.open < 0.5;
+  }, ease.inOutQuad);
   tl.call(0.3, () => sfxCall(hooks, 'rustle'));
 
   // 0.8–1.8: дуга в воронку
@@ -81,8 +83,9 @@ export function submitSequence(d, hooks = {}) {
   tl.add(0.8, 1.0, (p) => {
     n.x = lerp(P.desk.x, P.hopperIn.x, ease.inOutQuad(p));
     n.y = lerp(P.desk.y, P.hopperIn.y, p) - Math.sin(p * Math.PI) * 42;
-    n.rot = p * Math.PI * 4;
-    n.scale = 1.2 - 0.2 * p;
+    n.flip = p * Math.PI * 4; // кувыркается в воздухе: видна то лицевая, то оборотная сторона
+    n.rot = Math.sin(p * Math.PI * 2) * 0.5;
+    n.scale = 1.3 + Math.sin(p * Math.PI) * 0.5 - 0.3 * p;
   });
   camTo(tl, s, 0.8, 1.2, { x: 205, y: 82, zoom: 1.2 });
 
@@ -90,7 +93,8 @@ export function submitSequence(d, hooks = {}) {
   tl.add(1.8, 0.8, (p) => {
     n.x = P.hopperIn.x;
     n.y = lerp(P.hopperIn.y, P.shaftBottom.y, p);
-    n.rot = Math.PI * 4 + p * Math.PI;
+    n.flip = 0;
+    n.rot = Math.sin(p * Math.PI * 3) * 0.25;
   }, ease.inQuad);
 
   // 1.8–3.0: сигнал бежит по проводу, лампы загораются по очереди
@@ -102,10 +106,10 @@ export function submitSequence(d, hooks = {}) {
   for (const at of lampTimes(d, 1.8, 1.2, 1)) tl.call(at, () => sfxCall(hooks, 'ding'));
 
   // 2.6–3.0: записка лежит, слегка покачивается
-  tl.add(2.6, 0.4, (p) => { n.rot = Math.PI * 5 + Math.sin(p * Math.PI * 2) * 0.1; });
+  tl.add(2.6, 0.4, (p) => { n.rot = Math.sin(p * Math.PI * 2) * 0.1; });
 
   // 3.0–3.6: поршень толкает
-  tl.call(3.0, () => sfxCall(hooks, 'clunk'));
+  tl.call(3.0, () => { sfxCall(hooks, 'clunk'); burst(d, 'steam', 190, 110); });
   tl.add(3.0, 0.25, (p) => {
     s.piston = p;
     n.x = lerp(P.shaftBottom.x, P.conveyor[0].x, p);
@@ -117,7 +121,7 @@ export function submitSequence(d, hooks = {}) {
   tl.add(3.6, 1.8, (p) => {
     n.x = lerp(P.conveyor[0].x, P.conveyor[1].x, p);
     n.y = P.conveyor[0].y - (Math.floor(p * 18) % 2);
-    n.rot = Math.PI * 5;
+    n.rot = 0;
   }, ease.linear);
   camTo(tl, s, 4.0, 1.6, { x: 252, y: 104, zoom: 1.45 });
   tl.call(5.4, () => { s.conveyorRun = false; });
@@ -126,7 +130,8 @@ export function submitSequence(d, hooks = {}) {
   tl.add(5.4, 0.6, (p) => {
     n.x = lerp(P.conveyor[1].x, P.sackIn.x, p);
     n.y = lerp(P.conveyor[1].y, P.sackIn.y, ease.inQuad(p)) - Math.sin(p * Math.PI) * 8;
-    n.rot = Math.PI * 5 + p * 2;
+    n.rot = p * 1.5;
+    n.flip = p * Math.PI;
     if (p >= 1) n.visible = false;
   });
   tl.call(5.9, () => sfxCall(hooks, 'rustle'));
@@ -144,10 +149,11 @@ export function submitSequence(d, hooks = {}) {
     if (hooks.onCount) hooks.onCount();
   });
 
-  // 7.0–7.6: всё гаснет
+  // 7.0–7.6: всё гаснет, над мешком всплывает «+1»
   tl.add(7.0, 0.6, (p) => {
     s.wire = 1 - p;
     s.lamps = s.lamps.map(() => 1 - p);
+    s.plusOne = p >= 1 ? 0 : Math.max(0.001, p);
   });
   return tl;
 }
@@ -160,7 +166,7 @@ export function drawSequence(d, hooks = {}) {
     hum: 0, dispenserFlash: 0,
   });
   s.lamps = d.lamps.map(() => 0);
-  s.note = { x: P.dispenserOut.x, y: P.dispenserOut.y, visible: false, folded: true, scale: 1, rot: 0 };
+  s.note = { x: P.dispenserOut.x, y: P.dispenserOut.y, visible: false, folded: true, open: 0, flip: 0, scale: 1, rot: 0 };
   s.camera = { x: 160, y: 90, zoom: 1 };
   const n = s.note;
   const focus = { x: 254, y: 74, zoom: 1.6 };
@@ -199,13 +205,22 @@ export function drawSequence(d, hooks = {}) {
     sfxCall(hooks, 'whoosh');
   });
   tl.add(2.8, 0.4, (p) => { s.dispenserFlash = 1 - p; });
-  tl.add(2.8, 1.0, (p) => {
+  tl.add(2.8, 0.7, (p) => {
     n.x = lerp(P.dispenserOut.x, focus.x, p);
     n.y = lerp(P.dispenserOut.y, focus.y, p);
-    n.scale = lerp(1, 7, p);
-    n.rot = (1 - p) * Math.PI * 4;
+    n.scale = lerp(1, 5, p);
+    n.flip = (1 - p) * Math.PI * 3; // летит в камеру, переворачиваясь
+    n.rot = (1 - p) * 0.6;
+  }, ease.outQuad);
+  // 3.5–3.8: письмо раскрывается
+  tl.call(3.5, () => sfxCall(hooks, 'rustle'));
+  tl.add(3.5, 0.3, (p) => {
+    n.flip = 0;
+    n.rot = 0;
+    n.open = p;
     n.folded = p < 0.5;
-  }, ease.outBack);
+    n.scale = lerp(5, 7, p);
+  }, ease.inOutQuad);
 
   // 3.8: имя
   tl.call(3.8, () => {

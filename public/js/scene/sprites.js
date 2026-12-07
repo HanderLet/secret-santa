@@ -340,23 +340,56 @@ const MOON = hand([
 
 const PAPER = hand([
   'NNNNNNNNNNNNNN',
-  'Nnnnnnnnnnnnnn',
-  'NnGGGGGnnnnnnn',
-  'Nnnnnnnnnnnnnn',
-  'NnGGGGGGGGGnnn',
-  'Nnnnnnnnnnnnnn',
-  'NnGGGGGGnnnnnn',
-  'Nnnnnnnnnnnnnn',
+  'Nwnnnnnnnnnnnn',
+  'NwGGGGGnnnnnnN',
   'NnnnnnnnnnnnnN',
+  'NnGGGGGGGGGnnN',
+  'NnnnnnnnnnnnnN',
+  'NnGGGGGGnnnnnN',
+  'NnnnnnnnnnnnnN',
+  'NnnnnnnnnnnnNN',
   'NNNNNNNNNNNNNN',
 ]);
 
+// сложенное письмо с клапаном и сургучной печатью
 const PAPER_FOLDED = hand([
-  'NNNNNNN',
-  'NnnnnnN',
-  'NnGGnnN',
-  'NnnnnnN',
-  'NNNNNNN',
+  'NNNNNNNNNN',
+  'NwnnnnnnnN',
+  'NnNnnnnNnN',
+  'NnnNnnNnnN',
+  'NnnnNcNnnN',
+  'NnnnccCnnN',
+  'NnnnnCnnnN',
+  'NNNNNNNNNN',
+]);
+
+const BACK = { n: '#d6c491', w: '#e6d6a8', G: '#a8976a', N: '#9c8452' };
+
+const CAT = hand([
+  '...........o.',
+  '..o.o.....oo.',
+  '.ooooo...oo..',
+  '.okoko.ooooo.',
+  'oooooooOooooo',
+  'oOooooOoooooo',
+  '.ooooooooooo.',
+]);
+const CAT_BREATH = hand([
+  '.............',
+  '..o.o......o.',
+  '.ooooo...ooo.',
+  '.okoko.ooooo.',
+  'oooooooOooooo',
+  'oOooooOoooooo',
+  '.ooooooooooo.',
+]);
+
+const PLUS_ONE = hand([
+  '..u...uu',
+  '..u..uuu',
+  'uuuuu.uu',
+  '..u...uu',
+  '..u..uuuu',
 ]);
 
 const QUILL = hand([
@@ -427,7 +460,12 @@ export const SPRITES = {
   fire2: { rows: fire(2) },
   desk: { rows: desk() },
   paper: PAPER,
+  paperBack: { rows: PAPER.rows, palette: BACK },
   paperFolded: PAPER_FOLDED,
+  paperFoldedBack: { rows: PAPER_FOLDED.rows.map((r) => r.replace(/[cC]/g, 'n')), palette: BACK },
+  cat: { rows: CAT.rows, palette: { o: '#e08a3a', O: '#b8652a' } },
+  catBreath: { rows: CAT_BREATH.rows, palette: { o: '#e08a3a', O: '#b8652a' } },
+  plusOne: PLUS_ONE,
   quill: QUILL,
   inkwell: INKWELL,
   hopper: { rows: hopper() },
@@ -485,5 +523,23 @@ export function getSprite(name) {
     ctx.fillRect(i % w, Math.floor(i / w), 1, 1);
   });
   cache.set(name, c);
+  return c;
+}
+
+const silCache = new Map();
+
+// Чёрный силуэт спрайта — для мягкой тени под запиской.
+export function getSilhouette(name) {
+  if (silCache.has(name)) return silCache.get(name);
+  const src = getSprite(name);
+  const c = document.createElement('canvas');
+  c.width = src.width;
+  c.height = src.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(src, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, c.width, c.height);
+  silCache.set(name, c);
   return c;
 }

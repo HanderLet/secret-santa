@@ -204,3 +204,10 @@ test('vercel entry restores rewritten path from ?route=', async () => {
   const same = restorePath(new Request('https://santa.test/api/state'));
   assert.equal(new URL(same.url).pathname, '/api/state');
 });
+
+test('restorePath keeps POST body', async () => {
+  const { restorePath } = await import('../api/index.js');
+  const r = restorePath(new Request('https://santa.test/api?route=submit', { method: 'POST', body: '{"name":"Ivan_Petrov"}' }));
+  assert.equal(new URL(r.url).pathname, '/api/submit');
+  assert.equal(await r.text(), '{"name":"Ivan_Petrov"}');
+});

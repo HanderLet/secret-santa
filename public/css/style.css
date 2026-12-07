@@ -1,0 +1,44 @@
+:root {
+  --night: #0b1430;
+  --night-2: #142049;
+  --snow: #f4f8ff;
+  --ink: #2b1d14;
+  --paper: #f3e6c4;
+  --paper-edge: #c9b27a;
+  --wood: #6b4527;
+  --wood-dark: #3f2714;
+  --redstone: #e02a2a;
+  --glow: #ffcf5a;
+  --pine: #2f7d3a;
+  --muted: #9fb0d8;
+  --font: 'Pixelify Sans', 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--night);
+  color: var(--snow);
+  font-family: var(--font);
+}
+
+.wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.scene-frame {
+  position: relative;
+  width: 100%;
+}
+
+#scene {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}

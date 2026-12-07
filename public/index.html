@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тайный Санта · Университет</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <div class="scene-frame"><canvas id="scene" width="320" height="180"></canvas></div>
+  </main>
+  <script type="module">
+    import { createStage } from '/js/scene/stage.js';
+    import { createSnow } from '/js/scene/particles.js';
+    import { createPlayer } from '/js/scene/player.js';
+    import { Timeline } from '/js/scene/timeline.js';
+    const stage = createStage(document.getElementById('scene'));
+    const snow = createSnow(120);
+    const world = {
+      update: (dt) => snow.update(dt),
+      draw: (ctx) => { ctx.fillStyle = '#0b1430'; ctx.fillRect(0, 0, 320, 180); snow.draw(ctx); },
+    };
+    const player = createPlayer(stage, world);
+    if (new URLSearchParams(location.search).has('shoot')) {
+      player.setManual();
+      window.__shoot = { run: () => { player.play(new Timeline()); return 0; }, step: (dt) => player.step(dt) };
+    } else player.start();
+  </script>
+</body>
+</html>
